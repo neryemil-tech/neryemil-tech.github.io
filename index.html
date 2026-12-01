@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Horarios de Médicos Interconsultores - Policlínico Ingavi</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            ips: {
+              50: '#eefaf8',
+              100: '#d5f2ed',
+              200: '#ade4dc',
+              500: '#0d9488',
+              600: '#007a70',
+              700: '#00665E',
+              800: '#00514b',
+              900: '#003d38',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f4f7f8;
+    }
+    /* Custom scrollbar for horizontal filter chips */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Print Optimization */
+    @media print {
+      body {
+        background-color: #ffffff !important;
+        font-size: 11px !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .print-shadow-none {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .print-break-inside {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Toast / Notification Banner (Replaces alert) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Header Institucional -->
+  <header class="bg-ips-700 text-white shadow-md sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">
+              Médicos Interconsultores
+            </h1>
+            <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-400 text-slate-900">
+              Policlínico Ingavi
+            </span>
+          </div>
+          <p class="text-xs text-ips-100 mt-0.5" id="live-clock-bar">
+            Cargando fecha y hora actual...
+          </p>
+        </div>
+      </div>
+
+      <!-- Acciones Rápidas -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <button onclick="openAddModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white text-ips-800 hover:bg-ips-50 font-semibold text-xs sm:text-sm shadow-sm transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Agregar Turno</span>
+        </button>
+
+        <button onclick="window.print()" title="Imprimir cartelera de horarios" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-ips-800 hover:bg-ips-900 text-white border border-white/15 font-medium text-xs sm:text-sm transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
+          <span class="hidden md:inline">Imprimir</span>
+        </button>
+
+        <div class="relative" id="data-menu-wrapper">
+          <button onclick="toggleDataMenu()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-ips-800 hover:bg-ips-900 text-white border border-white/15 font-medium text-xs sm:text-sm transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4" />
+            </svg>
+            <span class="hidden sm:inline">Datos</span>
+          </button>
+          <div id="data-menu" class="hidden absolute right-0 mt-2 w-56 rounded-2xl bg-white text-slate-700 shadow-xl border border-slate-200 py-1.5 z-40">
+            <button onclick="exportCSV()" class="w-full text-left px-4 py-2.5 text-xs font-medium hover:bg-slate-50 flex items-center gap-2">
+              <span>📥 Exportar a Excel (CSV)</span>
+            </button>
+            <button onclick="exportJSON()" class="w-full text-left px-4 py-2.5 text-xs font-medium hover:bg-slate-50 flex items-center gap-2">
+              <span>💾 Respaldar datos (JSON)</span>
+            </button>
+            <label class="w-full text-left px-4 py-2.5 text-xs font-medium hover:bg-slate-50 flex items-center gap-2 cursor-pointer">
+              <span>📤 Importar respaldo (JSON)</span>
+              <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+            </label>
+            <div class="border-t border-slate-100 my-1"></div>
+            <button onclick="confirmResetModal()" class="w-full text-left px-4 py-2.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2">
+              <span>↺ Restaurar planilla original</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Print-only Header -->
+  <div class="hidden print-only px-6 pt-4 pb-2 border-b-2 border-slate-800">
+    <h1 class="text-lg font-bold uppercase text-center">Horarios de Médicos Interconsultores - Departamento Policlínico Ingavi</h1>
+    <p class="text-xs text-center text-slate-600" id="print-subtitle">Reporte generado desde el sistema de consulta</p>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+
+    <!-- Panel de Consulta Rápida (Los 3 ejes solicitados: Especialidad, Día, Hora) -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5 no-print">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-100">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-ips-600"></span>
+            Consulta Rápida de Interconsultas
+          </h2>
+          <p class="text-xs text-slate-500">Combine filtros por especialidad, día o franja horaria para encontrar cobertura al instante.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="filterRightNow()" class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 text-xs font-semibold transition cursor-pointer flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            ¿Quién atiende AHORA?
+          </button>
+          <button onclick="resetFilters()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 text-xs font-semibold transition cursor-pointer">
+            Limpiar filtros
+          </button>
+        </div>
+      </div>
+
+      <!-- Grid de los 3 Filtros Principales + Buscador de Médico -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        
+        <!-- 1) POR ESPECIALIDAD -->
+        <div class="bg-slate-50/70 p-3 rounded-xl border border-slate-200/70">
+          <label for="filter-specialty" class="block text-xs font-bold uppercase tracking-wider text-ips-700 mb-1.5">
+            1. Por Especialidad
+          </label>
+          <select id="filter-specialty" onchange="applyFilters()" class="w-full rounded-xl border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 shadow-xs focus:border-ips-600 focus:ring-2 focus:ring-ips-600/20 outline-none">
+            <option value="ALL">Todas las especialidades (11)</option>
+          </select>
+        </div>
+
+        <!-- 2) POR DÍA -->
+        <div class="bg-slate-50/70 p-3 rounded-xl border border-slate-200/70">
+          <label for="filter-day" class="block text-xs font-bold uppercase tracking-wider text-ips-700 mb-1.5">
+            2. Por Día que hay
+          </label>
+          <select id="filter-day" onchange="applyFilters()" class="w-full rounded-xl border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 shadow-xs focus:border-ips-600 focus:ring-2 focus:ring-ips-600/20 outline-none">
+            <option value="ALL">Todos los días (Lun - Sáb)</option>
+            <option value="LUNES">Lunes</option>
+            <option value="MARTES">Martes</option>
+            <option value="MIERCOLES">Miércoles</option>
+            <option value="JUEVES">Jueves</option>
+            <option value="VIERNES">Viernes</option>
+            <option value="SABADO">Sábado</option>
+          </select>
+        </div>
+
+        <!-- 3) POR HORA / FRANJA HORARIA -->
+        <div class="bg-slate-50/70 p-3 rounded-xl border border-slate-200/70">
+          <label for="filter-time" class="block text-xs font-bold uppercase tracking-wider text-ips-700 mb-1.5">
+            3. Por Hora / Turno
+          </label>
+          <select id="filter-time" onchange="applyFilters()" class="w-full rounded-xl border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 shadow-xs focus:border-ips-600 focus:ring-2 focus:ring-ips-600/20 outline-none">
+            <option value="ALL">Todos los horarios</option>
+            <optgroup label="Franjas del Policlínico">
+              <option value="BLOCK_07_10">Mañana temprana (07:00 a 10:00)</option>
+              <option value="BLOCK_10_13">Media mañana (10:00 a 13:00)</option>
+              <option value="BLOCK_14_17">Tarde (14:00 a 17:00)</option>
+              <option value="BLOCK_17_20">Tarde-Noche (17:00 a 20:00)</option>
+            </optgroup>
+            <optgroup label="Consulta por Hora Exacta">
+              <option value="HOUR_7">A las 07:00 hs</option>
+              <option value="HOUR_8">A las 08:00 hs</option>
+              <option value="HOUR_9">A las 09:00 hs</option>
+              <option value="HOUR_10">A las 10:00 hs</option>
+              <option value="HOUR_11">A las 11:00 hs</option>
+              <option value="HOUR_12">A las 12:00 hs</option>
+              <option value="HOUR_14">A las 14:00 hs</option>
+              <option value="HOUR_15">A las 15:00 hs</option>
+              <option value="HOUR_16">A las 16:00 hs</option>
+              <option value="HOUR_17">A las 17:00 hs</option>
+              <option value="HOUR_18">A las 18:00 hs</option>
+              <option value="HOUR_19">A las 19:00 hs</option>
+            </optgroup>
+          </select>
+        </div>
+
+        <!-- BUSCADOR POR NOMBRE DE MÉDICO -->
+        <div class="bg-slate-50/70 p-3 rounded-xl border border-slate-200/70">
+          <label for="filter-doctor" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+            Buscar Médico (Opcional)
+          </label>
+          <div class="relative">
+            <input type="text" id="filter-doctor" oninput="applyFilters()" placeholder="Ej: Torales, Marchi, Ortiz..." class="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 py-2 text-sm text-slate-800 focus:border-ips-600 focus:ring-2 focus:ring-ips-600/20 outline-none" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botones rápidos de Días (Pills táctiles) -->
+      <div class="mt-4 pt-3 border-t border-slate-100 flex flex-col gap-2.5">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" id="day-pills-container">
+          <!-- Renderizado por JS -->
+        </div>
+        <!-- Chips rápidos de Especialidades -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" id="specialty-pills-container">
+          <!-- Renderizado por JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Barra de Resultados y Selector de Modo de Vista -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span id="results-counter" class="text-sm font-bold text-slate-800 bg-white px-3.5 py-1.5 rounded-xl border border-slate-200 shadow-2xs">
+          0 turnos encontrados
+        </span>
+        <span id="active-filter-summary" class="text-xs text-slate-500"></span>
+      </div>
+
+      <!-- Pestañas de Vista -->
+      <div class="inline-flex bg-slate-200/80 p-1 rounded-xl self-start sm:self-auto">
+        <button onclick="setViewMode('cards')" id="tab-cards" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-white text-ips-800 shadow-xs">
+          Tarjetas / Lista
+        </button>
+        <button onclick="setViewMode('matrix')" id="tab-matrix" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900">
+          Grilla Día × Hora
+        </button>
+        <button onclick="setViewMode('specialty')" id="tab-specialty" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900">
+          Por Especialidad
+        </button>
+      </div>
+    </div>
+
+    <!-- Contenedor Dinámico de Resultados -->
+    <section id="results-container" class="min-h-[320px]">
+      <!-- Renderizado dinámicamente -->
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500 no-print mt-8">
+    <p>Departamento Policlínico Ingavi — Sistema Práctico de Consulta de Interconsultores (2026)</p>
+  </footer>
+
+  <!-- Modal Agregar / Editar Horario -->
+  <div id="schedule-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden animate-fade-in">
+      <div class="bg-ips-700 text-white px-5 py-4 flex items-center justify-between">
+        <h3 id="modal-title" class="font-bold text-base">Agregar Turno de Interconsulta</h3>
+        <button onclick="closeModal()" class="text-white/80 hover:text-white p-1 rounded-lg cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="schedule-form" onsubmit="saveScheduleItem(event)" class="p-5 space-y-4">
+        <input type="hidden" id="edit-id" />
+
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Especialidad</label>
+          <input type="text" id="form-specialty" list="specialties-datalist" required placeholder="Ej: CARDIOLOGIA, TRAUMATOLOGIA..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm uppercase focus:border-ips-600 focus:ring-2 focus:ring-ips-600/20 outline-none" />
+          <datalist id="specialties-datalist"></datalist>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Nombre del Médico</label>
+          <input type="text" id="form-doctor" required placeholder="Ej: Dr. Juan Pérez" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-ips-600 focus:ring-2 focus:ring-ips-600/20 outline-none" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Día</label>
+            <select id="form-day" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-ips-600 outline-none">
+              <option value="LUNES">Lunes</option>
+              <option value="MARTES">Martes</option>
+              <option value="MIERCOLES">Miércoles</option>
+              <option value="JUEVES">Jueves</option>
+              <option value="VIERNES">Viernes</option>
+              <option value="SABADO">Sábado</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Hora Inicio</label>
+            <select id="form-start" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-ips-600 outline-none">
+              <option value="7">07:00</option>
+              <option value="8">08:00</option>
+              <option value="9">09:00</option>
+              <option value="10" selected>10:00</option>
+              <option value="11">11:00</option>
+              <option value="12">12:00</option>
+              <option value="13">13:00</option>
+              <option value="14">14:00</option>
+              <option value="15">15:00</option>
+              <option value="16">16:00</option>
+              <option value="17">17:00</option>
+              <option value="18">18:00</option>
+              <option value="19">19:00</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Hora Fin</label>
+            <select id="form-end" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-ips-600 outline-none">
+              <option value="9">09:00</option>
+              <option value="10">10:00</option>
+              <option value="11">11:00</option>
+              <option value="12">12:00</option>
+              <option value="13" selected>13:00</option>
+              <option value="14">14:00</option>
+              <option value="15">15:00</option>
+              <option value="16">16:00</option>
+              <option value="17">17:00</option>
+              <option value="18">18:00</option>
+              <option value="19">19:00</option>
+              <option value="20">20:00</option>
+              <option value="21">21:00</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-ips-700 hover:bg-ips-800 text-white shadow-sm cursor-pointer">
+            Guardar Horario
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal de Confirmación (Reemplaza confirm()) -->
+  <div id="confirm-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full p-5 space-y-4">
+      <h3 id="confirm-title" class="font-bold text-base text-slate-900">Confirmar acción</h3>
+      <p id="confirm-message" class="text-xs text-slate-600 leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeConfirmModal()" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">
+          Cancelar
+        </button>
+        <button id="confirm-action-btn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white cursor-pointer">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DATOS ORIGINALES EXTRAÍDOS DE LAS PLANILLAS DEL POLICLÍNICO INGAVI
+    // =========================================================================
+    const INITIAL_DATA = [
+      // CARDIOLOGIA
+      { id: 1, specialty: 'CARDIOLOGIA', doctor: 'Nora Torales', day: 'LUNES', start: 14, end: 17 },
+      { id: 2, specialty: 'CARDIOLOGIA', doctor: 'Nora Torales', day: 'MIERCOLES', start: 10, end: 13 },
+      { id: 3, specialty: 'CARDIOLOGIA', doctor: 'Laura Torres', day: 'JUEVES', start: 17, end: 20 },
+      { id: 4, specialty: 'CARDIOLOGIA', doctor: 'Laura Torres', day: 'VIERNES', start: 17, end: 20 },
+      { id: 5, specialty: 'CARDIOLOGIA', doctor: 'Rodrigo Vazquez Abdala', day: 'MARTES', start: 10, end: 13 },
+      { id: 6, specialty: 'CARDIOLOGIA', doctor: 'Rodrigo Vazquez Abdala', day: 'VIERNES', start: 7, end: 10 },
+
+      // ENDOCRINOLOGIA
+      { id: 7, specialty: 'ENDOCRINOLOGIA', doctor: 'Gloria Rodriguez', day: 'MIERCOLES', start: 14, end: 17 },
+      { id: 8, specialty: 'ENDOCRINOLOGIA', doctor: 'Gloria Rodriguez', day: 'JUEVES', start: 10, end: 13 },
+      { id: 9, specialty: 'ENDOCRINOLOGIA', doctor: 'Gabriela Canata', day: 'MARTES', start: 7, end: 10 },
+      { id: 10, specialty: 'ENDOCRINOLOGIA', doctor: 'Gabriela Canata', day: 'MIERCOLES', start: 10, end: 13 },
+      { id: 11, specialty: 'ENDOCRINOLOGIA', doctor: 'Gabriela Canata', day: 'VIERNES', start: 10, end: 13 },
+      { id: 12, specialty: 'ENDOCRINOLOGIA', doctor: 'Emilia López', day: 'LUNES', start: 7, end: 13 },
+      { id: 13, specialty: 'ENDOCRINOLOGIA', doctor: 'Emilia López', day: 'VIERNES', start: 7, end: 10 },
+
+      // DIABETOLOGIA
+      { id: 14, specialty: 'DIABETOLOGIA', doctor: 'Telma Casas', day: 'MIERCOLES', start: 17, end: 20 },
+      { id: 15, specialty: 'DIABETOLOGIA', doctor: 'Lourdes Miranda', day: 'VIERNES', start: 10, end: 13 },
+      { id: 16, specialty: 'DIABETOLOGIA', doctor: 'Raquel Torres', day: 'JUEVES', start: 10, end: 13 },
+      { id: 17, specialty: 'DIABETOLOGIA', doctor: 'Ana Liz Dávalos', day: 'MARTES', start: 17, end: 20 },
+
+      // DERMATOLOGIA
+      { id: 18, specialty: 'DERMATOLOGIA', doctor: 'Noemi Da Ponte', day: 'LUNES', start: 10, end: 13 },
+
+      // NEUROLOGIA CLINICA
+      { id: 19, specialty: 'NEUROLOGIA CLINICA', doctor: 'Romina Gonzalez', day: 'JUEVES', start: 10, end: 13 },
+      { id: 20, specialty: 'NEUROLOGIA CLINICA', doctor: 'Romina Gonzalez', day: 'VIERNES', start: 10, end: 13 },
+
+      // NEUMOLOGIA
+      { id: 21, specialty: 'NEUMOLOGIA', doctor: 'Soledad Coronel', day: 'MARTES', start: 10, end: 13 },
+      { id: 22, specialty: 'NEUMOLOGIA', doctor: 'Soledad Coronel', day: 'JUEVES', start: 10, end: 13 },
+      { id: 23, specialty: 'NEUMOLOGIA', doctor: 'Diana Campuzano', day: 'LUNES', start: 7, end: 10 },
+      { id: 24, specialty: 'NEUMOLOGIA', doctor: 'Diana Campuzano', day: 'JUEVES', start: 10, end: 13 },
+      { id: 25, specialty: 'NEUMOLOGIA', doctor: 'Patricia Miltos', day: 'LUNES', start: 17, end: 20 },
+      { id: 26, specialty: 'NEUMOLOGIA', doctor: 'Patricia Miltos', day: 'MARTES', start: 17, end: 20 },
+      { id: 27, specialty: 'NEUMOLOGIA', doctor: 'Nelson Lepretti', day: 'VIERNES', start: 10, end: 13 },
+      { id: 28, specialty: 'NEUMOLOGIA', doctor: 'Violeta Larán', day: 'LUNES', start: 17, end: 20 },
+      { id: 29, specialty: 'NEUMOLOGIA', doctor: 'Violeta Larán', day: 'MIERCOLES', start: 17, end: 20 },
+
+      // OFTALMOLOGÍA
+      { id: 30, specialty: 'OFTALMOLOGÍA', doctor: 'Giuliana Bataglia', day: 'LUNES', start: 10, end: 13 },
+
+      // REUMATOLOGIA
+      { id: 31, specialty: 'REUMATOLOGIA', doctor: 'Rodrigo Acosta', day: 'LUNES', start: 10, end: 13 },
+      { id: 32, specialty: 'REUMATOLOGIA', doctor: 'Rodrigo Acosta', day: 'VIERNES', start: 10, end: 13 },
+      { id: 33, specialty: 'REUMATOLOGIA', doctor: 'Nelson Ortiz', day: 'LUNES', start: 10, end: 13 },
+      { id: 34, specialty: 'REUMATOLOGIA', doctor: 'Nelson Ortiz', day: 'MARTES', start: 17, end: 20 },
+
+      // GINECOLOGIA
+      { id: 35, specialty: 'GINECOLOGIA', doctor: 'Gabriela Fernández', day: 'LUNES', start: 17, end: 20 },
+      { id: 36, specialty: 'GINECOLOGIA', doctor: 'Karen Gamarra', day: 'JUEVES', start: 7, end: 10 },
+      { id: 37, specialty: 'GINECOLOGIA', doctor: 'Karen Gamarra', day: 'VIERNES', start: 10, end: 13 },
+      { id: 38, specialty: 'GINECOLOGIA', doctor: 'Amado Martínez', day: 'MARTES', start: 17, end: 20 },
+      { id: 39, specialty: 'GINECOLOGIA', doctor: 'Amado Martínez', day: 'JUEVES', start: 17, end: 20 },
+
+      // ODONTOLOGÍA
+      { id: 40, specialty: 'ODONTOLOGÍA', doctor: 'Christian Mercado', day: 'LUNES', start: 17, end: 20 },
+      { id: 41, specialty: 'ODONTOLOGÍA', doctor: 'Christian Mercado', day: 'JUEVES', start: 17, end: 20 },
+      { id: 42, specialty: 'ODONTOLOGÍA', doctor: 'Viviana Martinez', day: 'MARTES', start: 17, end: 20 },
+      { id: 43, specialty: 'ODONTOLOGÍA', doctor: 'Sandra Santander', day: 'MIERCOLES', start: 17, end: 20 },
+      { id: 44, specialty: 'ODONTOLOGÍA', doctor: 'Sandra Santander', day: 'VIERNES', start: 17, end: 20 },
+      { id: 45, specialty: 'ODONTOLOGÍA', doctor: 'Natalia Enciso', day: 'SABADO', start: 10, end: 13 },
+
+      // ONCOLOGIA CLINICA
+      { id: 46, specialty: 'ONCOLOGIA CLINICA', doctor: 'Walter Marchi', day: 'MIERCOLES', start: 14, end: 20 },
+      { id: 47, specialty: 'ONCOLOGIA CLINICA', doctor: 'Walter Marchi', day: 'VIERNES', start: 14, end: 20 }
+    ];
+
+    // Paleta de colores fiel a la planilla Excel del Policlínico Ingavi
+    const SPECIALTY_STYLES = {
+      'CARDIOLOGIA': { badge: 'bg-rose-100 text-rose-900 border-rose-300', dot: 'bg-rose-500', header: 'bg-rose-700 text-white' },
+      'ENDOCRINOLOGIA': { badge: 'bg-slate-200 text-slate-900 border-slate-400', dot: 'bg-slate-600', header: 'bg-slate-700 text-white' },
+      'DIABETOLOGIA': { badge: 'bg-amber-100 text-amber-900 border-amber-300', dot: 'bg-amber-500', header: 'bg-amber-700 text-white' },
+      'DERMATOLOGIA': { badge: 'bg-purple-100 text-purple-900 border-purple-300', dot: 'bg-purple-600', header: 'bg-purple-700 text-white' },
+      'NEUROLOGIA CLINICA': { badge: 'bg-pink-100 text-pink-900 border-pink-300', dot: 'bg-pink-500', header: 'bg-pink-700 text-white' },
+      'NEUMOLOGIA': { badge: 'bg-sky-100 text-sky-900 border-sky-300', dot: 'bg-sky-600', header: 'bg-sky-700 text-white' },
+      'OFTALMOLOGÍA': { badge: 'bg-orange-100 text-orange-900 border-orange-300', dot: 'bg-orange-500', header: 'bg-orange-600 text-white' },
+      'REUMATOLOGIA': { badge: 'bg-emerald-100 text-emerald-900 border-emerald-300', dot: 'bg-emerald-600', header: 'bg-emerald-700 text-white' },
+      'GINECOLOGIA': { badge: 'bg-red-100 text-red-900 border-red-300', dot: 'bg-red-700', header: 'bg-red-800 text-white' },
+      'ODONTOLOGÍA': { badge: 'bg-stone-200 text-stone-900 border-stone-400', dot: 'bg-stone-600', header: 'bg-stone-700 text-white' },
+      'ONCOLOGIA CLINICA': { badge: 'bg-indigo-100 text-indigo-900 border-indigo-300', dot: 'bg-indigo-600', header: 'bg-indigo-700 text-white' }
+    };
+
+    const FALLBACK_STYLE = { badge: 'bg-teal-100 text-teal-900 border-teal-300', dot: 'bg-teal-600', header: 'bg-teal-700 text-white' };
+
+    const DAYS_ORDER = ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO'];
+    const DAYS_LABELS = {
+      'LUNES': 'Lunes',
+      'MARTES': 'Martes',
+      'MIERCOLES': 'Miércoles',
+      'JUEVES': 'Jueves',
+      'VIERNES': 'Viernes',
+      'SABADO': 'Sábado'
+    };
+
+    const STORAGE_KEY = 'ingavi_interconsultores_v1';
+
+    // Estado global
+    let schedules = [];
+    let currentView = 'cards'; // 'cards' | 'matrix' | 'specialty'
+
+    // =========================================================================
+    // 2. INICIALIZACIÓN Y PERSISTENCIA
+    // =========================================================================
+    function loadSchedules() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            schedules = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.error('Error leyendo localStorage:', e);
+      }
+      schedules = JSON.parse(JSON.stringify(INITIAL_DATA));
+    }
+
+    function saveSchedules() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(schedules));
+      } catch (e) {
+        showToast('No se pudo guardar en el navegador.', 'error');
+      }
+    }
+
+    function getSpecialtyStyle(spec) {
+      return SPECIALTY_STYLES[spec.toUpperCase()] || FALLBACK_STYLE;
+    }
+
+    function formatHour(h) {
+      return `${String(h).padStart(2, '0')}:00`;
+    }
+
+    function getCurrentDayAndHour() {
+      const now = new Date();
+      const jsDay = now.getDay(); // 0=Dom, 1=Lun, ... 6=Sab
+      const mapDays = ['DOMINGO', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO'];
+      return {
+        dayKey: mapDays[jsDay],
+        hour: now.getHours(),
+        minutes: now.getMinutes(),
+        formattedDate: now.toLocaleDateString('es-PY', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+        formattedTime: now.toLocaleTimeString('es-PY', { hour: '2-digit', minute: '2-digit' })
+      };
+    }
+
+    function updateClockBar() {
+      const info = getCurrentDayAndHour();
+      const clockEl = document.getElementById('live-clock-bar');
+      const printEl = document.getElementById('print-subtitle');
+      const capitalizedDate = info.formattedDate.charAt(0).toUpperCase() + info.formattedDate.slice(1);
+      if (clockEl) {
+        clockEl.textContent = `${capitalizedDate} • ${info.formattedTime} hs`;
+      }
+      if (printEl) {
+        printEl.textContent = `Impreso el ${capitalizedDate} a las ${info.formattedTime} hs`;
+      }
+    }
+
+    function isShiftActiveNow(item) {
+      const { dayKey, hour } = getCurrentDayAndHour();
+      return item.day === dayKey && hour >= item.start && hour < item.end;
+    }
+
+    // =========================================================================
+    // 3. POBLAR CONTROLES DE FILTRO
+    // =========================================================================
+    function populateFilterControls() {
+      const specialties = [...new Set(schedules.map(s => s.specialty))].sort();
+
+      // Select de Especialidad
+      const specSelect = document.getElementById('filter-specialty');
+      const currentSpec = specSelect.value;
+      specSelect.innerHTML = `<option value="ALL">Todas las especialidades (${specialties.length})</option>`;
+      specialties.forEach(spec => {
+        const count = schedules.filter(s => s.specialty === spec).length;
+        const opt = document.createElement('option');
+        opt.value = spec;
+        opt.textContent = `${spec} (${count} turnos)`;
+        specSelect.appendChild(opt);
+      });
+      if ([...specSelect.options].some(o => o.value === currentSpec)) {
+        specSelect.value = currentSpec;
+      }
+
+      // Datalist para modal
+      const datalist = document.getElementById('specialties-datalist');
+      datalist.innerHTML = specialties.map(s => `<option value="${s}">`).join('');
+
+      // Pills de Días
+      const daySelectVal = document.getElementById('filter-day').value;
+      const { dayKey: todayKey } = getCurrentDayAndHour();
+      const dayContainer = document.getElementById('day-pills-container');
+
+      let dayHtml = `<span class="text-[11px] font-bold uppercase text-slate-400 mr-1 shrink-0">Días:</span>`;
+      const allDaysBtnClass = daySelectVal === 'ALL'
+        ? 'bg-ips-700 text-white border-ips-700 shadow-2xs'
+        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+      dayHtml += `<button onclick="quickSelectDay('ALL')" class="px-3 py-1 rounded-full text-xs font-semibold border transition shrink-0 cursor-pointer ${allDaysBtnClass}">Todos</button>`;
+
+      DAYS_ORDER.forEach(d => {
+        const isSelected = daySelectVal === d;
+        const isToday = todayKey === d;
+        const count = schedules.filter(s => s.day === d).length;
+        const activeClass = isSelected
+          ? 'bg-ips-700 text-white border-ips-700 shadow-2xs'
+          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50';
+        dayHtml += `
+          <button onclick="quickSelectDay('${d}')" class="px-3 py-1 rounded-full text-xs font-semibold border transition shrink-0 cursor-pointer flex items-center gap-1.5 ${activeClass}">
+            <span>${DAYS_LABELS[d]}</span>
+            ${isToday ? '<span class="px-1.5 py-0.2 rounded-full text-[10px] bg-amber-400 text-slate-900 font-bold">HOY</span>' : ''}
+            <span class="text-[10px] opacity-75">(${count})</span>
+          </button>
+        `;
+      });
+      dayContainer.innerHTML = dayHtml;
+
+      // Pills de Especialidades
+      const specContainer = document.getElementById('specialty-pills-container');
+      let specHtml = `<span class="text-[11px] font-bold uppercase text-slate-400 mr-1 shrink-0">Especialidades:</span>`;
+      const allSpecClass = specSelect.value === 'ALL'
+        ? 'bg-slate-800 text-white border-slate-800'
+        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+      specHtml += `<button onclick="quickSelectSpecialty('ALL')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition shrink-0 cursor-pointer ${allSpecClass}">Todas</button>`;
+
+      specialties.forEach(spec => {
+        const isSelected = specSelect.value === spec;
+        const style = getSpecialtyStyle(spec);
+        const btnClass = isSelected
+          ? 'bg-slate-800 text-white border-slate-800 shadow-2xs'
+          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50';
+        specHtml += `
+          <button onclick="quickSelectSpecialty('${spec}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition shrink-0 cursor-pointer flex items-center gap-1.5 ${btnClass}">
+            <span class="w-2 h-2 rounded-full ${style.dot}"></span>
+            <span>${spec}</span>
+          </button>
+        `;
+      });
+      specContainer.innerHTML = specHtml;
+    }
+
+    // =========================================================================
+    // 4. LÓGICA DE FILTRADO SIMULTÁNEO (ESPECIALIDAD + DÍA + HORA + MÉDICO)
+    // =========================================================================
+    function getFilteredSchedules() {
+      const specFilter = document.getElementById('filter-specialty').value;
+      const dayFilter = document.getElementById('filter-day').value;
+      const timeFilter = document.getElementById('filter-time').value;
+      const docQuery = document.getElementById('filter-doctor').value.trim().toLowerCase();
+
+      return schedules.filter(item => {
+        // 1) Filtro por Especialidad
+        if (specFilter !== 'ALL' && item.specialty !== specFilter) return false;
+
+        // 2) Filtro por Día
+        if (dayFilter !== 'ALL' && item.day !== dayFilter) return false;
+
+        // 3) Filtro por Hora / Franja
+        if (timeFilter !== 'ALL') {
+          if (timeFilter === 'BLOCK_07_10') {
+            // Superposición con 07:00 - 10:00
+            if (!(item.start < 10 && item.end > 7)) return false;
+          } else if (timeFilter === 'BLOCK_10_13') {
+            if (!(item.start < 13 && item.end > 10)) return false;
+          } else if (timeFilter === 'BLOCK_14_17') {
+            if (!(item.start < 17 && item.end > 14)) return false;
+          } else if (timeFilter === 'BLOCK_17_20') {
+            if (!(item.start < 20 && item.end > 17)) return false;
+          } else if (timeFilter.startsWith('HOUR_')) {
+            const targetHour = parseInt(timeFilter.replace('HOUR_', ''), 10);
+            if (!(targetHour >= item.start && targetHour < item.end)) return false;
+          }
+        }
+
+        // 4) Filtro por Médico
+        if (docQuery && !item.doctor.toLowerCase().includes(docQuery)) return false;
+
+        return true;
+      }).sort((a, b) => {
+        const dayDiff = DAYS_ORDER.indexOf(a.day) - DAYS_ORDER.indexOf(b.day);
+        if (dayDiff !== 0) return dayDiff;
+        if (a.start !== b.start) return a.start - b.start;
+        return a.specialty.localeCompare(b.specialty);
+      });
+    }
+
+    function quickSelectDay(day) {
+      document.getElementById('filter-day').value = day;
+      applyFilters();
+    }
+
+    function quickSelectSpecialty(spec) {
+      document.getElementById('filter-specialty').value = spec;
+      applyFilters();
+    }
+
+    function filterRightNow() {
+      const { dayKey, hour } = getCurrentDayAndHour();
+      if (dayKey === 'DOMINGO') {
+        showToast('Hoy es Domingo. No hay consultorio de interconsultas programado.', 'info');
+        return;
+      }
+      document.getElementById('filter-specialty').value = 'ALL';
+      document.getElementById('filter-doctor').value = '';
+      document.getElementById('filter-day').value = dayKey;
+
+      const hourOpt = `HOUR_${hour}`;
+      const timeSelect = document.getElementById('filter-time');
+      if ([...timeSelect.options].some(o => o.value === hourOpt)) {
+        timeSelect.value = hourOpt;
+      } else {
+        timeSelect.value = 'ALL';
+        showToast(`Mostrando todos los turnos de hoy (${DAYS_LABELS[dayKey]}). Fuera del horario de 07:00 a 20:00 hs.`, 'info');
+      }
+      applyFilters();
+    }
+
+    function resetFilters() {
+      document.getElementById('filter-specialty').value = 'ALL';
+      document.getElementById('filter-day').value = 'ALL';
+      document.getElementById('filter-time').value = 'ALL';
+      document.getElementById('filter-doctor').value = '';
+      applyFilters();
+    }
+
+    function setViewMode(mode) {
+      currentView = mode;
+      ['cards', 'matrix', 'specialty'].forEach(m => {
+        const btn = document.getElementById(`tab-${m}`);
+        if (m === mode) {
+          btn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-white text-ips-800 shadow-xs';
+        } else {
+          btn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900';
+        }
+      });
+      applyFilters();
+    }
+
+    // =========================================================================
+    // 5. RENDERIZADO DE LAS 3 VISTAS
+    // =========================================================================
+    function applyFilters() {
+      populateFilterControls();
+      const filtered = getFilteredSchedules();
+
+      // Actualizar contador
+      const counterEl = document.getElementById('results-counter');
+      const uniqueDocs = new Set(filtered.map(f => f.doctor)).size;
+      const uniqueSpecs = new Set(filtered.map(f => f.specialty)).size;
+      counterEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'turno' : 'turnos'} • ${uniqueDocs} médicos • ${uniqueSpecs} especialidades`;
+
+      const container = document.getElementById('results-container');
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <h3 class="text-base font-bold text-slate-800">No hay interconsultas con esa combinación</h3>
+            <p class="text-xs text-slate-500 max-w-md mx-auto">Intente ampliar la franja horaria, seleccionar otro día de la semana o limpiar los filtros activos.</p>
+            <button onclick="resetFilters()" class="px-4 py-2 rounded-xl bg-ips-700 text-white text-xs font-semibold hover:bg-ips-800 transition cursor-pointer">
+              Ver todos los horarios
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      if (currentView === 'cards') {
+        renderCardsView(filtered, container);
+      } else if (currentView === 'matrix') {
+        renderMatrixView(filtered, container);
+      } else {
+        renderSpecialtyView(filtered, container);
+      }
+    }
+
+    // VISTA 1: Tarjetas / Lista Detallada
+    function renderCardsView(items, container) {
+      const cardsHtml = items.map(item => {
+        const style = getSpecialtyStyle(item.specialty);
+        const activeNow = isShiftActiveNow(item);
+        return `
+          <div class="bg-white rounded-2xl border ${activeNow ? 'border-emerald-400 ring-2 ring-emerald-500/20' : 'border-slate-200/90'} p-4 shadow-2xs hover:shadow-md transition flex flex-col justify-between gap-3 print-shadow-none print-break-inside">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-2.5">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wide border ${style.badge}">
+                  <span class="w-2 h-2 rounded-full ${style.dot}"></span>
+                  ${item.specialty}
+                </span>
+                ${activeNow ? `
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
+                    EN TURNO
+                  </span>
+                ` : ''}
+              </div>
+
+              <h3 class="text-base font-bold text-slate-900 leading-snug">
+                Dr/a. ${item.doctor}
+              </h3>
+            </div>
+
+            <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-bold">
+                  📅 ${DAYS_LABELS[item.day]}
+                </span>
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-ips-50 text-ips-800 border border-ips-200 text-xs font-bold">
+                  🕒 ${formatHour(item.start)} a ${formatHour(item.end)}
+                </span>
+              </div>
+
+              <div class="flex items-center gap-1 no-print">
+                <button onclick="openEditModal(${item.id})" title="Editar horario" class="p-1.5 rounded-lg text-slate-400 hover:text-ips-700 hover:bg-ips-50 transition cursor-pointer">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                  </svg>
+                </button>
+                <button onclick="confirmDeleteItem(${item.id})" title="Eliminar horario" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">${cardsHtml}</div>`;
+    }
+
+    // VISTA 2: Grilla Día × Franja Horaria (Responde visualmente "Qué hay por día y por hora")
+    function renderMatrixView(items, container) {
+      const timeSlots = [
+        { label: '07:00 a 10:00 hs', sub: 'Turno Mañana 1', start: 7, end: 10 },
+        { label: '10:00 a 13:00 hs', sub: 'Turno Mañana 2', start: 10, end: 13 },
+        { label: '14:00 a 17:00 hs', sub: 'Turno Tarde', start: 14, end: 17 },
+        { label: '17:00 a 20:00 hs', sub: 'Turno Noche', start: 17, end: 20 }
+      ];
+
+      const selectedDay = document.getElementById('filter-day').value;
+      const visibleDays = selectedDay === 'ALL' ? DAYS_ORDER : [selectedDay];
+
+      let tableHtml = `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto print-shadow-none">
+          <table class="w-full border-collapse min-w-[780px]">
+            <thead>
+              <tr class="bg-ips-700 text-white text-xs uppercase tracking-wider">
+                <th class="p-3 text-left font-bold border-r border-ips-600 w-36">Franja Horaria</th>
+                ${visibleDays.map(d => `<th class="p-3 text-left font-bold border-r border-ips-600 last:border-r-0">${DAYS_LABELS[d]}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 text-xs">
+      `;
+
+      timeSlots.forEach(slot => {
+        tableHtml += `<tr class="align-top">`;
+        tableHtml += `
+          <td class="p-3 bg-slate-50 border-r border-slate-200 font-bold text-slate-800">
+            <div>${slot.label}</div>
+            <div class="text-[11px] font-normal text-slate-500 mt-0.5">${slot.sub}</div>
+          </td>
+        `;
+
+        visibleDays.forEach(day => {
+          const cellItems = items.filter(it => it.day === day && it.start < slot.end && it.end > slot.start);
+          tableHtml += `<td class="p-2.5 border-r border-slate-200 last:border-r-0 space-y-1.5 bg-white">`;
+          if (cellItems.length === 0) {
+            tableHtml += `<span class="text-slate-300 text-[11px] italic">—</span>`;
+          } else {
+            cellItems.forEach(it => {
+              const style = getSpecialtyStyle(it.specialty);
+              const extendedBadge = (it.end - it.start > 3) ? ` <span class="underline">(${formatHour(it.start)}-${formatHour(it.end)})</span>` : '';
+              tableHtml += `
+                <div class="p-2 rounded-xl border ${style.badge} leading-tight">
+                  <div class="font-extrabold text-[10px] uppercase tracking-tight">${it.specialty}${extendedBadge}</div>
+                  <div class="font-semibold text-xs mt-0.5">${it.doctor}</div>
+                </div>
+              `;
+            });
+          }
+          tableHtml += `</td>`;
+        });
+
+        tableHtml += `</tr>`;
+      });
+
+      tableHtml += `</tbody></table></div>`;
+      container.innerHTML = tableHtml;
+    }
+
+    // VISTA 3: Agrupada por Especialidad (Similar a la estructura de la planilla Excel)
+    function renderSpecialtyView(items, container) {
+      const grouped = {};
+      items.forEach(it => {
+        if (!grouped[it.specialty]) grouped[it.specialty] = [];
+        grouped[it.specialty].push(it);
+      });
+
+      const specialties = Object.keys(grouped).sort();
+
+      const html = specialties.map(spec => {
+        const style = getSpecialtyStyle(spec);
+        const rows = grouped[spec];
+
+        // Agrupar por médico dentro de la especialidad
+        const byDoctor = {};
+        rows.forEach(r => {
+          if (!byDoctor[r.doctor]) byDoctor[r.doctor] = [];
+          byDoctor[r.doctor].push(r);
+        });
+
+        const doctorBlocks = Object.entries(byDoctor).map(([doc, docShifts]) => {
+          const shiftsPills = docShifts.map(s => `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-50 text-purple-950 border border-purple-200 text-xs font-semibold">
+              <strong class="text-ips-800">${DAYS_LABELS[s.day]}:</strong> ${formatHour(s.start)} a ${formatHour(s.end)}
+            </span>
+          `).join('');
+
+          return `
+            <div class="py-3 px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50/80 transition">
+              <div class="font-bold text-sm text-slate-800">Dr/a. ${doc}</div>
+              <div class="flex flex-wrap gap-1.5">${shiftsPills}</div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs print-shadow-none print-break-inside">
+            <div class="${style.header} px-4 py-2.5 flex items-center justify-between">
+              <h3 class="font-bold text-xs sm:text-sm uppercase tracking-wider">${spec}</h3>
+              <span class="text-[11px] font-semibold bg-black/20 px-2.5 py-0.5 rounded-full">
+                ${Object.keys(byDoctor).length} ${Object.keys(byDoctor).length === 1 ? 'médico' : 'médicos'} • ${rows.length} turnos
+              </span>
+            </div>
+            <div class="divide-y divide-slate-100">
+              ${doctorBlocks}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = `<div class="space-y-4">${html}</div>`;
+    }
+
+    // =========================================================================
+    // 6. CRUD (AGREGAR, EDITAR, ELIMINAR) Y EXPORTAR/IMPORTAR
+    // =========================================================================
+    function openAddModal() {
+      document.getElementById('modal-title').textContent = 'Agregar Turno de Interconsulta';
+      document.getElementById('edit-id').value = '';
+      document.getElementById('schedule-form').reset();
+      document.getElementById('form-start').value = '10';
+      document.getElementById('form-end').value = '13';
+      const modal = document.getElementById('schedule-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function openEditModal(id) {
+      const item = schedules.find(s => s.id === id);
+      if (!item) return;
+      document.getElementById('modal-title').textContent = 'Editar Turno de Interconsulta';
+      document.getElementById('edit-id').value = item.id;
+      document.getElementById('form-specialty').value = item.specialty;
+      document.getElementById('form-doctor').value = item.doctor;
+      document.getElementById('form-day').value = item.day;
+      document.getElementById('form-start').value = String(item.start);
+      document.getElementById('form-end').value = String(item.end);
+
+      const modal = document.getElementById('schedule-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('schedule-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveScheduleItem(event) {
+      event.preventDefault();
+      const idVal = document.getElementById('edit-id').value;
+      const specialty = document.getElementById('form-specialty').value.trim().toUpperCase();
+      const doctor = document.getElementById('form-doctor').value.trim();
+      const day = document.getElementById('form-day').value;
+      const start = parseInt(document.getElementById('form-start').value, 10);
+      const end = parseInt(document.getElementById('form-end').value, 10);
+
+      if (end <= start) {
+        showToast('La hora de fin debe ser posterior a la hora de inicio.', 'error');
+        return;
+      }
+
+      if (idVal) {
+        const idx = schedules.findIndex(s => s.id === parseInt(idVal, 10));
+        if (idx !== -1) {
+          schedules[idx] = { id: parseInt(idVal, 10), specialty, doctor, day, start, end };
+          showToast('Horario actualizado correctamente.', 'success');
+        }
+      } else {
+        const newId = schedules.length > 0 ? Math.max(...schedules.map(s => s.id)) + 1 : 1;
+        schedules.push({ id: newId, specialty, doctor, day, start, end });
+        showToast('Nuevo turno agregado al sistema.', 'success');
+      }
+
+      saveSchedules();
+      closeModal();
+      applyFilters();
+    }
+
+    function confirmDeleteItem(id) {
+      const item = schedules.find(s => s.id === id);
+      if (!item) return;
+      openConfirmModal(
+        'Eliminar horario',
+        `¿Desea eliminar el turno de ${item.doctor} (${item.specialty}) los días ${DAYS_LABELS[item.day]} de ${formatHour(item.start)} a ${formatHour(item.end)}?`,
+        () => {
+          schedules = schedules.filter(s => s.id !== id);
+          saveSchedules();
+          applyFilters();
+          showToast('Turno eliminado.', 'info');
+        }
+      );
+    }
+
+    function confirmResetModal() {
+      toggleDataMenu(false);
+      openConfirmModal(
+        'Restaurar planilla original',
+        'Esto reemplazará cualquier edición manual y volverá a cargar los 47 turnos originales de la planilla 2026 del Policlínico Ingavi.',
+        () => {
+          schedules = JSON.parse(JSON.stringify(INITIAL_DATA));
+          saveSchedules();
+          resetFilters();
+          showToast('Datos originales restaurados.', 'success');
+        }
+      );
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      const btn = document.getElementById('confirm-action-btn');
+      btn.onclick = () => {
+        closeConfirmModal();
+        onConfirm();
+      };
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Menú desplegable de Datos
+    function toggleDataMenu(forceState) {
+      const menu = document.getElementById('data-menu');
+      if (typeof forceState === 'boolean') {
+        menu.classList.toggle('hidden', !forceState);
+      } else {
+        menu.classList.toggle('hidden');
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      const wrapper = document.getElementById('data-menu-wrapper');
+      if (wrapper && !wrapper.contains(e.target)) {
+        toggleDataMenu(false);
+      }
+    });
+
+    function exportCSV() {
+      toggleDataMenu(false);
+      const headers = ['ESPECIALIDAD', 'MEDICO', 'DIA', 'HORA_INICIO', 'HORA_FIN'];
+      const rows = schedules.map(s => [
+        `"${s.specialty}"`,
+        `"${s.doctor}"`,
+        `"${DAYS_LABELS[s.day]}"`,
+        `"${formatHour(s.start)}"`,
+        `"${formatHour(s.end)}"`
+      ].join(';'));
+
+      const csvContent = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Interconsultores_Policlinico_Ingavi.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Archivo CSV descargado para Excel.', 'success');
+    }
+
+    function exportJSON() {
+      toggleDataMenu(false);
+      const blob = new Blob([JSON.stringify(schedules, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'respaldo_interconsultores_ingavi.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Respaldo JSON descargado.', 'success');
+    }
+
+    function importJSON(event) {
+      toggleDataMenu(false);
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (Array.isArray(imported) && imported.length > 0 && imported[0].specialty && imported[0].doctor) {
+            schedules = imported;
+            saveSchedules();
+            resetFilters();
+            showToast(`Se importaron ${imported.length} registros exitosamente.`, 'success');
+          } else {
+            showToast('El archivo JSON no tiene el formato válido.', 'error');
+          }
+        } catch (err) {
+          showToast('Error al leer el archivo JSON.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-800 text-white border-emerald-600',
+        error: 'bg-rose-800 text-white border-rose-600',
+        info: 'bg-slate-800 text-white border-slate-600'
+      };
+      toast.className = `px-4 py-2.5 rounded-xl shadow-lg border text-xs font-semibold pointer-events-auto transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // Arranque inicial
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSchedules();
+      updateClockBar();
+      setInterval(updateClockBar, 30000);
+      applyFilters();
+    });
+  </script>
+</body>
+</html>
